@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     # StrideSync apps
     'accounts',
     'steps',
+    'challenges',
 ]
 
 MIDDLEWARE = [
