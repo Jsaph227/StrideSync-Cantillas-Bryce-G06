@@ -124,3 +124,50 @@ class ServiceTests(TestCase):
         self.client.force_login(self.member)
         response = self.client.get(reverse('accounts:member_dashboard'))
         self.assertEqual(response.context['today_steps'], 4321)
+
+
+class HistoryFilterExportTests(TestCase):
+    """ISS-01: custom date-range filter and CSV export for step history."""
+
+    def setUp(self):
+        self.member = make_user('member')
+        self.other = make_user('other')
+        self.today = timezone.localdate()
+        for days_ago, steps in ((0, 1000), (5, 2000), (40, 3000)):
+            StepLog.objects.create(user=self.member, date=self.today - timedelta(days=days_ago), steps=steps)
+        StepLog.objects.create(user=self.other, date=self.today, steps=7777)
+        self.client.force_login(self.member)
+
+    def test_custom_range_filters_history(self):
+        start = (self.today - timedelta(days=10)).isoformat()
+        response = self.client.get(reverse('steps:list'), {'start': start, 'end': self.today.isoformat()})
+        self.assertEqual(response.context['selected'], 'custom')
+        self.assertEqual(response.context['summary']['total'], 3000)
+
+    def test_invalid_custom_range_shows_error(self):
+        response = self.client.get(reverse('steps:list'), {
+            'start': self.today.isoformat(), 'end': (self.today - timedelta(days=3)).isoformat(),
+        })
+        self.assertContains(response, 'must be on or after')
+        self.assertEqual(response.context['days_logged'], 0)
+
+    def test_future_start_rejected(self):
+        response = self.client.get(reverse('steps:list'), {'start': (self.today + timedelta(days=2)).isoformat()})
+        self.assertContains(response, 'cannot be in the future')
+
+    def test_csv_export_contains_only_own_rows(self):
+        response = self.client.get(reverse('steps:export'), {'range': 'all'})
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8')
+        body = response.content.decode()
+        self.assertIn('Date,Steps,Notes', body)
+        self.assertIn('3000', body)
+        self.assertNotIn('7777', body)
+
+    def test_csv_export_neutralises_formulas(self):
+        StepLog.objects.filter(user=self.member).update(notes='=HYPERLINK("x")')
+        body = self.client.get(reverse('steps:export'), {'range': 'all'}).content.decode()
+        self.assertIn("'=HYPERLINK", body)
+
+    def test_export_requires_member_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('steps:export')).status_code, 302)
