@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Avg, Max, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -82,6 +83,7 @@ def step_export(request):
 
 
 @member_required
+@transaction.atomic
 def step_create(request):
     if request.method == 'POST':
         form = StepLogForm(request.POST, user=request.user)
@@ -96,8 +98,10 @@ def step_create(request):
 
 
 @member_required
+@transaction.atomic
 def step_update(request, pk):
-    log = get_object_or_404(StepLog, pk=pk, user=request.user)
+    # select_for_update locks the row so two tabs can't overwrite each other mid-save.
+    log = get_object_or_404(StepLog.objects.select_for_update(), pk=pk, user=request.user)
     if request.method == 'POST':
         form = StepLogForm(request.POST, instance=log, user=request.user)
         if form.is_valid():
@@ -111,6 +115,7 @@ def step_update(request, pk):
 
 
 @member_required
+@transaction.atomic
 def step_delete(request, pk):
     log = get_object_or_404(StepLog, pk=pk, user=request.user)
     if request.method == 'POST':
@@ -140,12 +145,14 @@ def goals(request):
 
 @member_required
 @require_POST
+@transaction.atomic
 def goal_set(request, period):
     period = period.upper()
     if period not in Goal.Period.values:
         messages.error(request, 'Unknown goal type.')
         return redirect('steps:goals')
-    goal = Goal.objects.filter(user=request.user, period=period).first() or Goal(user=request.user, period=period)
+    goal = (Goal.objects.select_for_update().filter(user=request.user, period=period).first()
+            or Goal(user=request.user, period=period))
     form = GoalForm(request.POST, instance=goal, prefix=period.lower())
     if form.is_valid():
         form.save()
@@ -158,6 +165,7 @@ def goal_set(request, period):
 
 @member_required
 @require_POST
+@transaction.atomic
 def goal_delete(request, period):
     deleted, _ = Goal.objects.filter(user=request.user, period=period.upper()).delete()
     if deleted:

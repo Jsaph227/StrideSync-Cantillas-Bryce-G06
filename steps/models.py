@@ -24,6 +24,10 @@ class StepLog(models.Model):
         ordering = ['-date']
         constraints = [
             models.UniqueConstraint(fields=['user', 'date'], name='one_step_log_per_user_per_day'),
+            models.CheckConstraint(
+                condition=models.Q(steps__gte=1, steps__lte=MAX_DAILY_STEPS),
+                name='steplog_steps_in_range',
+            ),
         ]
         indexes = [models.Index(fields=['user', 'date'])]
 
@@ -54,6 +58,11 @@ class Goal(models.Model):
         ordering = ['period']
         constraints = [
             models.UniqueConstraint(fields=['user', 'period'], name='one_goal_per_period'),
+            models.CheckConstraint(
+                condition=models.Q(target_steps__gte=100, target_steps__lte=700_000),
+                name='goal_target_in_range',
+            ),
+            models.CheckConstraint(condition=models.Q(period__in=['DAILY', 'WEEKLY']), name='goal_period_valid'),
         ]
 
     def __str__(self):

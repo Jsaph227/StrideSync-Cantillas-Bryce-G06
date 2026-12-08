@@ -9,11 +9,12 @@
 <div class="card">
   <div class="table-wrap">
   <table>
-    <thead><tr><th>Challenge</th><th>Status</th><th class="num">Target</th><th>Dates</th><th class="num">Joined</th><th></th></tr></thead>
+    <thead><tr><th>Challenge</th><th>Created by</th><th>Status</th><th class="num">Target</th><th>Dates</th><th class="num">Joined</th><th></th></tr></thead>
     <tbody>
     {% for c in challenges %}
       <tr>
         <td><a href="{% url 'challenges:detail' c.pk %}"><strong>{{ c.title }}</strong></a></td>
+        <td class="small muted">{{ c.created_by.username|default:"System" }}</td>
         <td>{% include 'challenges/_status.html' %}</td>
         <td class="num">{{ c.target_steps|intcomma }}</td>
         <td class="small">{{ c.start_date|date:"M j" }} – {{ c.end_date|date:"M j, Y" }}</td>
@@ -24,7 +25,7 @@
         </div></td>
       </tr>
     {% empty %}
-      <tr><td colspan="6" class="empty">No challenges yet.</td></tr>
+      <tr><td colspan="7" class="empty">No challenges yet.</td></tr>
     {% endfor %}
     </tbody>
   </table>

@@ -24,7 +24,7 @@
         <td>{{ u.date_joined|date:"M j, Y" }}</td>
         <td>
           {% if u != user %}
-          <form method="post" action="{% url 'accounts:toggle_user_active' u.pk %}" class="actions">
+          <form method="post" action="{% url 'accounts:toggle_user_active' u.pk %}" class="actions" {% if u.is_active %}data-confirm="Deactivate {{ u.username }}? They won't be able to log in until reactivated."{% endif %}>
             {% csrf_token %}
             <button class="btn btn-sm {% if u.is_active %}btn-ghost{% endif %}">{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button>
           </form>
