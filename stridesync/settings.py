@@ -6,6 +6,8 @@ All secrets and database credentials are read from a .env file
 """
 
 import os
+import sys
+import warnings
 from pathlib import Path
 
 from django.contrib.messages import constants as message_constants
@@ -162,3 +164,14 @@ LOGGING = {
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'loggers': {'django': {'handlers': ['console'], 'level': 'WARNING'}},
 }
+
+# While running `manage.py test`, tests deliberately trigger 403/404/405/500 responses.
+# Keep the output readable: only show real problems, not those expected request logs.
+TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
+if TESTING:
+    LOGGING['loggers']['django.request'] = {'handlers': ['console'], 'level': 'CRITICAL', 'propagate': False}
+    LOGGING['loggers']['django.security.csrf'] = {'handlers': ['console'], 'level': 'CRITICAL', 'propagate': False}
+
+# WhiteNoise warns when staticfiles/ doesn't exist yet; it's only created by collectstatic,
+# and local runs serve straight from static/ (WHITENOISE_USE_FINDERS), so the warning is noise.
+warnings.filterwarnings('ignore', message=r'No directory at: .*staticfiles', category=UserWarning)

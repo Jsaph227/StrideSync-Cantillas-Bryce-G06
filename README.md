@@ -92,11 +92,14 @@ Creates `demo_admin` and `demo_member1` … `demo_member5` (password `StrideDemo
 ### Run the tests
 The tests run against PostgreSQL. Django creates a temporary `test_` database and deletes it afterwards, so your real data is never touched.
 ```bash
-python manage.py test               # all 76 tests
+python manage.py test --keepdb      # all 76 tests (recommended on Supabase)
+python manage.py test               # same, but creates and deletes the test database each time
 python manage.py test steps         # core feature (step tracking) only
 python manage.py test stridesync    # hardening tests
 python manage.py test -v 2          # list every test by name
 ```
+> **Why `--keepdb` on Supabase:** Supabase's connection pooler can keep a connection open to the temporary `test_postgres` database, so Django sometimes can't delete it at the end ("database is being accessed by other users"). The tests still pass; `--keepdb` simply reuses that test database next time, which also makes runs much faster.
+>
 > On Supabase, the database user needs permission to create databases. If `test` fails with *permission denied to create database*, run the tests against a local PostgreSQL instead (point `.env` at it temporarily).
 
 | Test file | What it covers |
