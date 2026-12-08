@@ -1,10 +1,15 @@
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
+from django.contrib.auth import get_user_model, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
-from django.db.models import Q
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+
+from challenges import services as challenge_services
+from challenges.models import Challenge
+from steps import services
+from steps.models import Goal, StepLog
 
 from .decorators import admin_required, member_required
 from .forms import LoginForm, ProfileForm, RegistrationForm, StyledPasswordChangeForm
@@ -72,12 +77,9 @@ def dashboard(request):
 
 @member_required
 def member_dashboard(request):
-    from steps import services
-    from steps.models import Goal, StepLog
-
     user = request.user
     day = services.today()
-    week_start, week_end = services.week_range(day)
+    week_start, _ = services.week_range(day)
     week = services.last_n_days(user, 7, day)
     week_max = max([s for _, s in week] + [1])
     goals = {g.period: g for g in Goal.objects.filter(user=user)}
@@ -98,15 +100,37 @@ def member_dashboard(request):
         'recent_logs': StepLog.objects.filter(user=user)[:5],
         'logged_today': StepLog.objects.filter(user=user, date=day).exists(),
     }
+
+    active = list(Challenge.objects.filter(is_active=True, memberships__user=user, end_date__gte=day))
+    for c in active:
+        c.progress = challenge_services.challenge_progress(c, user, day)
+    weekly_board = challenge_services.leaderboard(week_start, day)
+    context.update({
+        'active_challenges': active,
+        'open_challenge_count': Challenge.objects.filter(is_active=True, end_date__gte=day)
+                                                 .exclude(memberships__user=user).count(),
+        'week_rank': challenge_services.rank_of(user, weekly_board),
+        'week_ranked_count': len(weekly_board),
+    })
     return render(request, 'accounts/member_dashboard.html', context)
 
 
 @admin_required
 def admin_dashboard(request):
+    day = services.today()
+    week_start, _ = services.week_range(day)
+    challenges = Challenge.objects.annotate(participant_count=Count('memberships')).order_by('-start_date')
     context = {
         'total_users': User.objects.count(),
         'total_members': User.objects.filter(role=User.Role.MEMBER).count(),
         'total_admins': User.objects.filter(role=User.Role.ADMIN).count(),
+        'active_members_week': StepLog.objects.filter(date__range=(week_start, day))
+                                              .values('user').distinct().count(),
+        'steps_week': StepLog.objects.filter(date__range=(week_start, day)).aggregate(t=Sum('steps'))['t'] or 0,
+        'steps_all': StepLog.objects.aggregate(t=Sum('steps'))['t'] or 0,
+        'running_challenges': [c for c in challenges if c.is_active and c.status == Challenge.Status.ONGOING],
+        'challenge_count': challenges.count(),
+        'top_walkers': challenge_services.leaderboard(week_start, day, limit=5),
         'recent_users': User.objects.order_by('-date_joined')[:5],
     }
     return render(request, 'accounts/admin_dashboard.html', context)

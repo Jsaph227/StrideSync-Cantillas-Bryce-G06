@@ -50,6 +50,27 @@
 
 
 <div class="card" style="margin-top:1rem">
+  <div class="page-head" style="margin-bottom:.5rem">
+    <div><h2 style="margin:0">My challenges</h2>
+      <p class="muted small">{% if week_rank %}You're ranked <strong>#{{ week_rank }}</strong> of {{ week_ranked_count }} this week on the <a href="{% url 'challenges:leaderboard' %}">leaderboard</a>.{% else %}Log steps this week to appear on the <a href="{% url 'challenges:leaderboard' %}">leaderboard</a>.{% endif %}</p>
+    </div>
+    <a href="{% url 'challenges:list' %}">{% if open_challenge_count %}{{ open_challenge_count }} open to join →{% else %}All challenges →{% endif %}</a>
+  </div>
+  {% if active_challenges %}
+  <div class="grid grid-2">
+    {% for c in active_challenges %}
+    <div>
+      <h3><a href="{% url 'challenges:detail' c.pk %}">{{ c.title }}</a> {% include 'challenges/_status.html' %}</h3>
+      {% include 'partials/progress.html' with p=c.progress %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="empty"><p>You're not in any active challenges.</p><a href="{% url 'challenges:list' %}" class="btn btn-ghost">Browse challenges</a></div>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:1rem">
   <div class="page-head" style="margin-bottom:.5rem"><h2>Recent entries</h2><a href="{% url 'steps:list' %}">View all →</a></div>
   <div class="table-wrap">
   <table>

@@ -5,25 +5,52 @@
 <div class="page-head">
   <div>
     <h1>Admin dashboard</h1>
-    <p class="muted">Overview of StrideSync users and activity.</p>
+    <p class="muted">Overview of StrideSync users, activity and challenges.</p>
   </div>
-  <a href="{% url 'accounts:manage_users' %}" class="btn">Manage users</a>
+  <div class="form-actions" style="margin:0">
+    <a href="{% url 'accounts:manage_users' %}" class="btn btn-ghost">Manage users</a>
+    <a href="{% url 'challenges:manage_create' %}" class="btn">+ New challenge</a>
+  </div>
 </div>
 
-<div class="grid grid-3">
-  <div class="card stat"><div class="stat-label">Total users</div><div class="stat-value">{{ total_users|intcomma }}</div></div>
-  <div class="card stat"><div class="stat-label">Members</div><div class="stat-value">{{ total_members|intcomma }}</div></div>
-  <div class="card stat"><div class="stat-label">Admins</div><div class="stat-value">{{ total_admins|intcomma }}</div></div>
+<div class="grid grid-4">
+  <div class="card stat"><div class="stat-label">Members</div><div class="stat-value">{{ total_members|intcomma }}</div><div class="stat-sub">{{ total_admins }} admin{{ total_admins|pluralize }} · {{ total_users }} total</div></div>
+  <div class="card stat"><div class="stat-label">Active this week</div><div class="stat-value">{{ active_members_week|intcomma }}</div><div class="stat-sub">members who logged steps</div></div>
+  <div class="card stat"><div class="stat-label">Steps this week</div><div class="stat-value">{{ steps_week|intcomma }}</div><div class="stat-sub">{{ steps_all|intcomma }} all time</div></div>
+  <div class="card stat"><div class="stat-label">Challenges</div><div class="stat-value">{{ running_challenges|length }}</div><div class="stat-sub">running · {{ challenge_count }} total</div></div>
+</div>
+
+<div class="grid grid-2" style="margin-top:1rem">
+  <div class="card">
+    <div class="page-head" style="margin-bottom:.5rem"><h2>Running challenges</h2><a href="{% url 'challenges:manage_list' %}">Manage →</a></div>
+    <table><tbody>
+    {% for c in running_challenges %}
+      <tr><td><a href="{% url 'challenges:detail' c.pk %}">{{ c.title }}</a><div class="muted small">ends {{ c.end_date|date:"M j" }}</div></td><td class="num">{{ c.participant_count }} joined</td></tr>
+    {% empty %}
+      <tr><td class="empty">No challenges running. <a href="{% url 'challenges:manage_create' %}">Create one</a>.</td></tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+  <div class="card">
+    <div class="page-head" style="margin-bottom:.5rem"><h2>Top walkers this week</h2><a href="{% url 'challenges:leaderboard' %}">Leaderboard →</a></div>
+    <table><tbody>
+    {% for row in top_walkers %}
+      <tr><td><span class="rank rank-{{ row.rank }}">#{{ row.rank }}</span> {{ row.display_name }}</td><td class="num">{{ row.total|intcomma }}</td></tr>
+    {% empty %}
+      <tr><td class="empty">No steps logged this week yet.</td></tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
 </div>
 
 <div class="card" style="margin-top:1rem">
-  <h2>Newest users</h2>
+  <div class="page-head" style="margin-bottom:.5rem"><h2>Newest users</h2><a href="{% url 'accounts:manage_users' %}">All users →</a></div>
   <div class="table-wrap">
   <table>
     <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
     <tbody>
     {% for u in recent_users %}
-      <tr><td>{{ u.username }}</td><td>{{ u.email }}</td><td>{{ u.get_role_display }}</td><td>{{ u.date_joined|date:"M j, Y" }}</td></tr>
+      <tr><td>{{ u.display_name }} <span class="muted small">@{{ u.username }}</span></td><td>{{ u.email }}</td><td>{{ u.get_role_display }}</td><td>{{ u.date_joined|date:"M j, Y" }}</td></tr>
     {% empty %}
       <tr><td colspan="4" class="empty">No users yet.</td></tr>
     {% endfor %}
