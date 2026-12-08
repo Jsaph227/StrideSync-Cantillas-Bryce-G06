@@ -12,7 +12,7 @@
     {% if user.is_admin_role %}
       <a href="{% url 'challenges:manage_update' challenge.pk %}" class="btn btn-ghost">Edit</a>
     {% elif joined %}
-      <form method="post" action="{% url 'challenges:leave' challenge.pk %}">{% csrf_token %}<button class="btn btn-ghost">Leave challenge</button></form>
+      <form method="post" action="{% url 'challenges:leave' challenge.pk %}" data-confirm="Leave this challenge? You can rejoin while it's still running.">{% csrf_token %}<button class="btn btn-ghost">Leave challenge</button></form>
     {% elif challenge.is_joinable %}
       <form method="post" action="{% url 'challenges:join' challenge.pk %}">{% csrf_token %}<button class="btn">Join challenge</button></form>
     {% endif %}
