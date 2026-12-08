@@ -19,11 +19,15 @@
           <span class="nav-label">Admin</span>
           <a href="{% url 'accounts:admin_dashboard' %}" class="{% if url == 'admin_dashboard' %}active{% endif %}">Dashboard</a>
           <a href="{% url 'accounts:manage_users' %}" class="{% if url == 'manage_users' %}active{% endif %}">Users</a>
+          <a href="{% url 'challenges:manage_list' %}" class="{% if ns == 'challenges' and url != 'leaderboard' %}active{% endif %}">Challenges</a>
+          <a href="{% url 'challenges:leaderboard' %}" class="{% if url == 'leaderboard' %}active{% endif %}">Leaderboard</a>
         {% else %}
           <span class="nav-label">Member</span>
           <a href="{% url 'accounts:member_dashboard' %}" class="{% if url == 'member_dashboard' %}active{% endif %}">Dashboard</a>
           <a href="{% url 'steps:list' %}" class="{% if ns == 'steps' and 'goal' not in url %}active{% endif %}">My Steps</a>
           <a href="{% url 'steps:goals' %}" class="{% if ns == 'steps' and 'goal' in url %}active{% endif %}">Goals</a>
+          <a href="{% url 'challenges:list' %}" class="{% if ns == 'challenges' and url != 'leaderboard' %}active{% endif %}">Challenges</a>
+          <a href="{% url 'challenges:leaderboard' %}" class="{% if url == 'leaderboard' %}active{% endif %}">Leaderboard</a>
         {% endif %}
         <span class="nav-label">Account</span>
         <a href="{% url 'accounts:profile' %}" class="{% if ns == 'accounts' and 'profile' in url or url == 'password_change' %}active{% endif %}">My Profile</a>
