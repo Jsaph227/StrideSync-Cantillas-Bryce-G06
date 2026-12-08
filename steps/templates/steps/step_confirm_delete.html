@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Delete entry{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px">
+  <h1>Delete this entry?</h1>
+  <p>{{ log.steps|intcomma }} steps on {{ log.date|date:"F j, Y" }}. This can't be undone.</p>
+  <form method="post" class="form-actions">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Yes, delete</button>
+    <a href="{% url 'steps:list' %}" class="btn btn-ghost">Cancel</a>
+  </form>
+</div>
+{% endblock %}

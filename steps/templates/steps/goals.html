@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}My goals{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My goals</h1><p class="muted">Set a daily and a weekly step target. Weekly goals run Monday to Sunday.</p></div></div>
+<div class="grid grid-2">
+  {% for card in cards %}
+  <div class="card">
+    <h2>{{ card.label }} goal</h2>
+    {% if card.goal %}
+      <p class="stat-value" style="margin:0">{{ card.progress.current|intcomma }} <span class="muted" style="font-size:1rem;font-weight:500">/ {{ card.goal.target_steps|intcomma }}</span></p>
+      {% include 'partials/progress.html' with p=card.progress %}
+      <p class="small muted" style="margin-top:.5rem">
+        {% if card.progress.done %}🎉 Goal reached!{% else %}{{ card.progress.remaining|intcomma }} steps to go {% if card.period == 'DAILY' %}today{% else %}this week{% endif %}.{% endif %}
+      </p>
+    {% else %}
+      <p class="muted">No {{ card.label|lower }} goal yet.</p>
+    {% endif %}
+    <form method="post" action="{% url 'steps:goal_set' card.period|lower %}" class="filters" style="margin:1rem 0 0" novalidate>
+      {% csrf_token %}
+      {{ card.form.target_steps }}
+      <button type="submit" class="btn">{% if card.goal %}Update{% else %}Set goal{% endif %}</button>
+    </form>
+    {% if card.goal %}
+    <form method="post" action="{% url 'steps:goal_delete' card.period|lower %}" style="margin-top:.5rem">
+      {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">Remove goal</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

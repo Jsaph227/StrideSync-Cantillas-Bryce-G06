@@ -1,29 +1,123 @@
 # StrideSync
 
-StrideSync is a full-stack web-based step challenge and daily step-tracking application built with **Django** and **PostgreSQL / Supabase**. It enables users to manage accounts, track daily step counts against personal step goals, and view progress through role-based dashboards.
+**A web-based step challenge application** — IT317 G06 project by Bryce Josef Cantillas.
 
-## Technology Stack
+StrideSync helps people build a walking habit. Members log their daily steps, set daily and weekly goals, join step challenges, and see how they rank on a leaderboard. Admins manage users and challenges.
 
-- **Backend & Frontend:** Full-Stack Django (Python, Django Templates, Django Authentication)
-- **Database:** PostgreSQL / Supabase (SQLite is not used for the final setup)
-- **Environment & Dependencies:** `python-dotenv`, `psycopg`, `Pillow`
+Built with **full-stack Django** (Django templates for the frontend) and **PostgreSQL** (local PostgreSQL or Supabase).
 
-## Features Implemented
+---
 
-### Project Development 1 — Account Feature
-- **Account Registration:** User registration form with required field validation, email format checks, unique username/email validation, password confirmation matching, and hashed password storage via Django's authentication system.
-- **Login / Logout:** Session-based login with credential validation and clear error messages, logout session termination, and `@login_required` protection redirecting unauthenticated users to the login page.
-- **Role-Based User Dashboard:** Role-specific dashboards and navigation for `MEMBER` and `ADMIN` roles, with route/role enforcement preventing users from accessing another role's dashboard directly by URL.
-- **User Profile:** Logged-in users can view and update their own profile information (such as name, email, contact number, daily step goal, and profile photo), scoped strictly to the authenticated user.
+## Features
 
-### Project Development 2 — Core Feature (Vertical Slice): Daily Step Tracking
-- **Database Layer:** `StepLog` model in PostgreSQL/Supabase linked via `ForeignKey` to `User` (`user`), with `date`, `step_count`, `notes`, timestamps, and a unique constraint per user and date.
-- **Backend Layer:** Django views, forms, and URL routes supporting full Create, Read, Update, and Delete (CRUD) operations on step entries, protected by `@login_required`, record ownership checks, and server-side validation with success/error feedback.
-- **Frontend Layer:** Django templates integrated with the role-based dashboards allowing members to log daily steps, inspect step history and daily goal progress, edit existing step entries, and delete step records end-to-end.
+### Account feature
+| Requirement | Where |
+|---|---|
+| Registration with validation (required fields, valid email, unique username/email, matching password confirmation) | `accounts/forms.py` → `RegistrationForm` |
+| Hashed passwords through Django's built-in auth | `accounts/models.py` (`AbstractUser`) |
+| Clear success/error messages | Django messages framework, shown in `templates/partials/messages.html` |
+| Login with username **or** email, error on invalid credentials | `accounts/backends.py`, `accounts/views.py` → `StrideLoginView` |
+| Logout that ends the session (POST only) | `accounts/views.py` → `logout_view` |
+| Protected pages redirect logged-out users to login | `@login_required` and `accounts/decorators.py` |
+| Two roles: **Admin** and **Member**, each with its own dashboard | `User.Role`, `/dashboard/admin/`, `/dashboard/member/` |
+| Users can't open another role's dashboard by URL (403 page) | `accounts/decorators.py` → `role_required` |
+| View and edit own profile (name, email, contact number, bio, photo) and change password | `/profile/`, `/profile/edit/`, `/profile/password/` |
+| Users can only see/edit their own profile (no user id in profile URLs) | `accounts/views.py` |
 
-## Local Setup & Installation
+### StrideSync features
+- **Step tracking:** log, edit and delete one entry per day; history with 7/30/90-day and all-time totals.
+- **Goals:** daily and weekly (Monday–Sunday) step targets with progress bars.
+- **Challenges:** three predefined challenges are created on first migrate. Members join or leave, and every step logged inside a challenge's dates counts toward it. Admins create, edit, publish and delete challenges.
+- **Leaderboard:** weekly, monthly and all-time rankings, plus a leaderboard for each challenge.
+- **Dashboards:** members see their totals, goals, a 7-day chart, their challenges and their weekly rank. Admins see user counts, activity, running challenges and the top walkers.
 
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/Jsaph227/StrideSync-Cantillas-Bryce-G06.git](https://github.com/Jsaph227/StrideSync-Cantillas-Bryce-G06.git)
-   cd StrideSync-Cantillas-Bryce-G06
+### Roles
+| | Member | Admin |
+|---|---|---|
+| Register through the sign-up form | ✅ (always created as Member) | ❌ (use `createsuperuser`) |
+| Log steps, set goals, join challenges | ✅ | ❌ |
+| Leaderboard and challenge pages | ✅ | ✅ (view) |
+| Manage users and challenges | ❌ | ✅ |
+
+---
+
+## Getting started
+
+### 1. Requirements
+- Python 3.12+
+- PostgreSQL 14+ running locally, **or** a Supabase project
+
+### 2. Clone and install
+```bash
+git clone https://github.com/Jsaph227/StrideSync-Cantillas-Bryce-G06.git
+cd StrideSync-Cantillas-Bryce-G06
+
+python -m venv venv
+# Windows
+venv\Scripts\activate
+# macOS / Linux
+source venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+### 3. Configure the database
+Create a database (local PostgreSQL):
+```sql
+CREATE DATABASE stridesync;
+```
+Copy `.env.example` to `.env` and fill in your values:
+```bash
+copy .env.example .env      # Windows
+cp .env.example .env        # macOS / Linux
+```
+For **Supabase**, use the values under *Project Settings → Database → Connection parameters* and set `DB_SSLMODE=require`.
+
+> `.env` is in `.gitignore`. Never commit it.
+
+### 4. Migrate, create an admin, and run
+```bash
+python manage.py migrate
+python manage.py createsuperuser     # this account is an Admin
+python manage.py runserver
+```
+Open http://127.0.0.1:8000/
+
+### 5. (Optional) Demo data
+```bash
+python manage.py seed_demo
+```
+Creates `demo_admin` and `demo_member1` … `demo_member5` (password `StrideDemo123!`) with 30 days of sample steps, goals and challenge memberships. Use `--password` to pick your own.
+
+### Run the tests
+```bash
+python manage.py test
+```
+
+---
+
+## Project structure
+```
+stridesync/      project settings and root URLs
+accounts/        custom User model, auth, role dashboards, profile, user management
+steps/           StepLog and Goal models, step history, goals
+challenges/      Challenge and participation models, challenges, leaderboard
+templates/       base layout, partials, 403/404 pages
+static/css/      styles
+docs/            PD reports
+```
+
+## Main URLs
+| URL | Who |
+|---|---|
+| `/register/`, `/login/` | Everyone |
+| `/dashboard/` | Logged in (redirects by role) |
+| `/dashboard/member/`, `/steps/`, `/steps/goals/`, `/challenges/` | Members |
+| `/dashboard/admin/`, `/manage/users/`, `/challenges/manage/` | Admins |
+| `/challenges/leaderboard/`, `/challenges/<id>/` | Members and admins |
+| `/profile/`, `/profile/edit/`, `/profile/password/` | Logged in (own profile only) |
+| `/django-admin/` | Superusers |
+
+## Git workflow
+- `main`: stable, submitted work
+- `develop`: integration branch; features are merged here first, then `develop` is merged into `main`

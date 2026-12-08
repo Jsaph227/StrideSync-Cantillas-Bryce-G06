@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Delete challenge{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+  <h1>Delete "{{ challenge.title }}"?</h1>
+  <p>{% if participant_count %}{{ participant_count }} member{{ participant_count|pluralize }} joined this challenge and will be removed from it. {% endif %}Members keep their step logs. This can't be undone.</p>
+  <form method="post" class="form-actions">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Yes, delete</button>
+    <a href="{% url 'challenges:manage_list' %}" class="btn btn-ghost">Cancel</a>
+  </form>
+</div>
+{% endblock %}

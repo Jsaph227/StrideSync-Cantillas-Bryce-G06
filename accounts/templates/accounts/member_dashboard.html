@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Hi, {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="muted">Here's your activity at a glance.</p>
+  </div>
+  <a href="{% url 'steps:create' %}" class="btn">{% if logged_today %}+ Log another day{% else %}+ Log today's steps{% endif %}</a>
+</div>
+
+<div class="grid grid-3">
+  <div class="card stat"><div class="stat-label">Today</div><div class="stat-value">{{ today_steps|intcomma }}</div><div class="stat-sub">steps</div></div>
+  <div class="card stat"><div class="stat-label">This week</div><div class="stat-value">{{ week_steps|intcomma }}</div><div class="stat-sub">Monday to today</div></div>
+  <div class="card stat"><div class="stat-label">This month</div><div class="stat-value">{{ month_steps|intcomma }}</div><div class="stat-sub">steps</div></div>
+</div>
+
+<div class="grid grid-2" style="margin-top:1rem">
+  <div class="card">
+    <h2>Goals</h2>
+    {% if daily_goal or weekly_goal %}
+      {% if daily_goal %}
+        <h3 style="margin-top:1rem">Daily · {{ daily_goal.target_steps|intcomma }} steps</h3>
+        {% include 'partials/progress.html' with p=daily_progress %}
+      {% endif %}
+      {% if weekly_goal %}
+        <h3 style="margin-top:1rem">Weekly · {{ weekly_goal.target_steps|intcomma }} steps</h3>
+        {% include 'partials/progress.html' with p=weekly_progress %}
+      {% endif %}
+      <p style="margin:1rem 0 0"><a href="{% url 'steps:goals' %}">Manage goals →</a></p>
+    {% else %}
+      <div class="empty"><p>You haven't set any goals yet.</p><a href="{% url 'steps:goals' %}" class="btn btn-ghost">Set a goal</a></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Last 7 days</h2>
+    <div class="bars" aria-label="Steps in the last 7 days">
+      {% for bar in week_bars %}
+      <div class="bar" title="{{ bar.date|date:'D M j' }}: {{ bar.steps|intcomma }} steps">
+        <span class="bar-value">{% if bar.steps %}{{ bar.steps|intcomma }}{% endif %}</span>
+        <span class="bar-fill" style="height:{{ bar.height }}%"></span>
+        <span class="bar-label">{{ bar.date|date:'D' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+
+<div class="card" style="margin-top:1rem">
+  <div class="page-head" style="margin-bottom:.5rem">
+    <div><h2 style="margin:0">My challenges</h2>
+      <p class="muted small">{% if week_rank %}You're ranked <strong>#{{ week_rank }}</strong> of {{ week_ranked_count }} this week on the <a href="{% url 'challenges:leaderboard' %}">leaderboard</a>.{% else %}Log steps this week to appear on the <a href="{% url 'challenges:leaderboard' %}">leaderboard</a>.{% endif %}</p>
+    </div>
+    <a href="{% url 'challenges:list' %}">{% if open_challenge_count %}{{ open_challenge_count }} open to join →{% else %}All challenges →{% endif %}</a>
+  </div>
+  {% if active_challenges %}
+  <div class="grid grid-2">
+    {% for c in active_challenges %}
+    <div>
+      <h3><a href="{% url 'challenges:detail' c.pk %}">{{ c.title }}</a> {% include 'challenges/_status.html' %}</h3>
+      {% include 'partials/progress.html' with p=c.progress %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="empty"><p>You're not in any active challenges.</p><a href="{% url 'challenges:list' %}" class="btn btn-ghost">Browse challenges</a></div>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <div class="page-head" style="margin-bottom:.5rem"><h2>Recent entries</h2><a href="{% url 'steps:list' %}">View all →</a></div>
+  <div class="table-wrap">
+  <table>
+    <tbody>
+    {% for log in recent_logs %}
+      <tr><td>{{ log.date|date:"D, M j" }}</td><td class="num"><strong>{{ log.steps|intcomma }}</strong> steps</td><td class="muted">{{ log.notes }}</td></tr>
+    {% empty %}
+      <tr><td class="empty">No steps logged yet. <a href="{% url 'steps:create' %}">Log your first day</a>.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

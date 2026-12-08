@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Challenges{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Challenges</h1><p class="muted">Join a challenge, then every step you log in its date range counts.</p></div>
+  <a href="{% url 'challenges:leaderboard' %}" class="btn btn-ghost">Leaderboard</a>
+</div>
+<div class="tabs">
+  <a href="?tab=available" class="{% if tab == 'available' %}active{% endif %}">Available</a>
+  <a href="?tab=joined" class="{% if tab == 'joined' %}active{% endif %}">My challenges</a>
+  <a href="?tab=past" class="{% if tab == 'past' %}active{% endif %}">Past</a>
+</div>
+<div class="grid grid-3">
+  {% for c in challenges %}
+  <div class="card">
+    <div style="margin-bottom:.5rem">{% include 'challenges/_status.html' %}</div>
+    <h2><a href="{% url 'challenges:detail' c.pk %}">{{ c.title }}</a></h2>
+    <p class="muted small">{{ c.description|truncatechars:110 }}</p>
+    <p class="small"><strong>{{ c.target_steps|intcomma }}</strong> steps · {{ c.start_date|date:"M j" }} – {{ c.end_date|date:"M j, Y" }}<br>
+      <span class="muted">{{ c.participant_count }} participant{{ c.participant_count|pluralize }}</span></p>
+    {% if c.joined %}
+      {% include 'partials/progress.html' with p=c.progress %}
+    {% elif c.is_joinable %}
+      <form method="post" action="{% url 'challenges:join' c.pk %}">{% csrf_token %}<button class="btn btn-block">Join challenge</button></form>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="card empty" style="grid-column:1/-1">
+    {% if tab == 'joined' %}You haven't joined any active challenges. <a href="?tab=available">Browse available ones</a>.
+    {% elif tab == 'past' %}No past challenges yet.
+    {% else %}No new challenges right now — check back soon.{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

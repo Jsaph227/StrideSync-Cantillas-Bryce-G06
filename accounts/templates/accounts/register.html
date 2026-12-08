@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Create account{% endblock %}
+{% block auth_content %}
+<div class="card">
+  <h1>Create your account</h1>
+  <p class="muted">Join StrideSync and start tracking your steps.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include 'partials/form_errors.html' %}
+    <div class="form-grid">
+      {% include 'partials/field.html' with field=form.first_name %}
+      {% include 'partials/field.html' with field=form.last_name %}
+    </div>
+    {% include 'partials/field.html' with field=form.username %}
+    {% include 'partials/field.html' with field=form.email %}
+    {% include 'partials/field.html' with field=form.password1 %}
+    {% include 'partials/field.html' with field=form.password2 %}
+    <button type="submit" class="btn btn-block">Create account</button>
+  </form>
+  <p class="muted small" style="margin:1rem 0 0">Already registered? <a href="{% url 'accounts:login' %}">Log in</a></p>
+</div>
+{% endblock %}

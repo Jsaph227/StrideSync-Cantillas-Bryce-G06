@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="card empty">
+  <h1>404 · Page not found</h1>
+  <p>That page doesn't exist, or it isn't yours to view.</p>
+  <a href="{% url 'accounts:dashboard' %}" class="btn">Back to dashboard</a>
+</div>
+{% endblock %}
+{% block auth_content %}
+<div class="card empty">
+  <h1>404 · Page not found</h1>
+  <a href="{% url 'accounts:home' %}" class="btn">Home</a>
+</div>
+{% endblock %}

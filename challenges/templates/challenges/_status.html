@@ -1,0 +1,1 @@
+{% if c.status == 'ongoing' %}<span class="badge badge-green">Ongoing</span>{% elif c.status == 'upcoming' %}<span class="badge badge-orange">Upcoming</span>{% else %}<span class="badge badge-gray">Ended</span>{% endif %}{% if not c.is_active %} <span class="badge badge-red">Unpublished</span>{% endif %}
