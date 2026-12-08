@@ -1,6 +1,6 @@
 # StrideSync
 
-**A web-based step challenge application** — IT317 G06 project by Bryce Josef Cantillas.
+**A web-based step challenge application** — CSIT327 G06 project by Bryce Josef Cantillas.
 
 StrideSync helps people build a walking habit. Members log their daily steps, set daily and weekly goals, join step challenges, and see how they rank on a leaderboard. Admins manage users and challenges.
 
