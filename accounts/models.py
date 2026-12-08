@@ -17,6 +17,9 @@ class User(AbstractUser):
 
     class Meta:
         ordering = ['username']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(role__in=['ADMIN', 'MEMBER']), name='user_role_valid'),
+        ]
 
     def save(self, *args, **kwargs):
         # Superusers created with `createsuperuser` are always Admins.

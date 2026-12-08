@@ -32,6 +32,12 @@ class Challenge(models.Model):
 
     class Meta:
         ordering = ['start_date', 'title']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(end_date__gte=models.F('start_date')),
+                                   name='challenge_end_after_start'),
+            models.CheckConstraint(condition=models.Q(target_steps__gte=1000, target_steps__lte=10_000_000),
+                                   name='challenge_target_in_range'),
+        ]
 
     def clean(self):
         if self.start_date and self.end_date and self.end_date < self.start_date:
