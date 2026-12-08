@@ -1,5 +1,11 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+import io
+import shutil
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from PIL import Image
 from django.urls import reverse
 
 User = get_user_model()
@@ -177,3 +183,23 @@ class ProfileTests(TestCase):
         self.member.refresh_from_db()
         self.assertTrue(self.member.check_password(new))
         self.assertEqual(self.client.get(reverse('accounts:profile')).status_code, 200)
+
+    def test_upload_profile_photo(self):
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        buffer = io.BytesIO()
+        Image.new('RGB', (10, 10), 'green').save(buffer, 'PNG')
+        photo = SimpleUploadedFile('me.png', buffer.getvalue(), content_type='image/png')
+        with override_settings(MEDIA_ROOT=media):
+            self.client.post(reverse('accounts:profile_edit'), {
+                'first_name': 'Ana', 'last_name': 'Cruz', 'email': 'member@example.com', 'profile_photo': photo,
+            })
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.profile_photo.name.startswith('profile_photos/'))
+
+    def test_non_image_upload_rejected(self):
+        bad = SimpleUploadedFile('me.png', b'not an image', content_type='image/png')
+        response = self.client.post(reverse('accounts:profile_edit'), {
+            'first_name': 'Ana', 'last_name': 'Cruz', 'email': 'member@example.com', 'profile_photo': bad,
+        })
+        self.assertIn('profile_photo', response.context['form'].errors)
