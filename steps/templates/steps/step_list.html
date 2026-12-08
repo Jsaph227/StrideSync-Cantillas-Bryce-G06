@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}My steps{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My steps</h1><p class="muted">Your step activity history.</p></div>
+  <a href="{% url 'steps:create' %}" class="btn">+ Log steps</a>
+</div>
+
+<div class="tabs">
+  <a href="?range=7" class="{% if selected == '7' %}active{% endif %}">Last 7 days</a>
+  <a href="?range=30" class="{% if selected == '30' %}active{% endif %}">Last 30 days</a>
+  <a href="?range=90" class="{% if selected == '90' %}active{% endif %}">Last 90 days</a>
+  <a href="?range=all" class="{% if selected == 'all' %}active{% endif %}">All time</a>
+</div>
+
+<div class="grid grid-4">
+  <div class="card stat"><div class="stat-label">Total steps</div><div class="stat-value">{{ summary.total|default:0|intcomma }}</div></div>
+  <div class="card stat"><div class="stat-label">Daily average</div><div class="stat-value">{{ summary.average|default:0|floatformat:0|intcomma }}</div></div>
+  <div class="card stat"><div class="stat-label">Best day</div><div class="stat-value">{{ summary.best|default:0|intcomma }}</div></div>
+  <div class="card stat"><div class="stat-label">Days logged</div><div class="stat-value">{{ days_logged }}</div></div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Date</th><th class="num">Steps</th><th>Notes</th><th></th></tr></thead>
+    <tbody>
+    {% for log in page %}
+      <tr>
+        <td>{{ log.date|date:"D, M j, Y" }}</td>
+        <td class="num"><strong>{{ log.steps|intcomma }}</strong></td>
+        <td class="muted">{{ log.notes|default:"—" }}</td>
+        <td><div class="actions">
+          <a href="{% url 'steps:update' log.pk %}" class="btn btn-ghost btn-sm">Edit</a>
+          <a href="{% url 'steps:delete' log.pk %}" class="btn btn-ghost btn-sm">Delete</a>
+        </div></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="empty">No steps logged in this period yet. <a href="{% url 'steps:create' %}">Log your first entry</a>.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include 'partials/pagination.html' %}
+</div>
+{% endblock %}

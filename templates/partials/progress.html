@@ -1,0 +1,2 @@
+{% load humanize %}<div class="progress{% if p.done %} done{% endif %}" role="progressbar" aria-valuenow="{{ p.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width:{{ p.percent }}%"></span></div>
+<div class="progress-meta"><span>{{ p.current|intcomma }} / {{ p.target|intcomma }}</span><span>{{ p.percent }}%</span></div>
