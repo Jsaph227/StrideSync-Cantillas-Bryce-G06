@@ -22,7 +22,7 @@
       <button type="submit" class="btn">{% if card.goal %}Update{% else %}Set goal{% endif %}</button>
     </form>
     {% if card.goal %}
-    <form method="post" action="{% url 'steps:goal_delete' card.period|lower %}" style="margin-top:.5rem">
+    <form method="post" action="{% url 'steps:goal_delete' card.period|lower %}" style="margin-top:.5rem" data-confirm="Remove your {{ card.label|lower }} goal? This can't be undone.">
       {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">Remove goal</button>
     </form>
     {% endif %}

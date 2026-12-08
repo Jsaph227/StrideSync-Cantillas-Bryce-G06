@@ -1,7 +1,7 @@
 {% if page.has_other_pages %}
 <div class="form-actions" style="justify-content:center">
-  {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="?{% if selected %}range={{ selected }}&{% endif %}page={{ page.previous_page_number }}">← Newer</a>{% endif %}
+  {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}">← Newer</a>{% endif %}
   <span class="muted small" style="align-self:center">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="btn btn-ghost btn-sm" href="?{% if selected %}range={{ selected }}&{% endif %}page={{ page.next_page_number }}">Older →</a>{% endif %}
+  {% if page.has_next %}<a class="btn btn-ghost btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">Older →</a>{% endif %}
 </div>
 {% endif %}

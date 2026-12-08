@@ -218,3 +218,4 @@ tr.me { background: var(--brand-soft); }
 .bar-fill { width: 100%; max-width: 36px; background: var(--brand); border-radius: 6px 6px 2px 2px; min-height: 3px; }
 .bar-value { font-size: .7rem; color: var(--muted); margin-bottom: .2rem; font-variant-numeric: tabular-nums; }
 .bar-label { font-size: .75rem; color: var(--muted); margin-top: .35rem; }
+.btn.is-busy, .btn:disabled { opacity: .6; cursor: progress; }

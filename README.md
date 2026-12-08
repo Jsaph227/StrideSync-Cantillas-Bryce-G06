@@ -25,7 +25,7 @@ Built with **full-stack Django** (Django templates for the frontend) and **Postg
 | Users can only see/edit their own profile (no user id in profile URLs) | `accounts/views.py` |
 
 ### StrideSync features
-- **Step tracking:** log, edit and delete one entry per day; history with 7/30/90-day and all-time totals.
+- **Step tracking (core feature):** log, edit and delete one entry per day; history with 7/30/90-day, all-time or custom date-range totals; export your history as CSV.
 - **Goals:** daily and weekly (Monday–Sunday) step targets with progress bars.
 - **Challenges:** three predefined challenges are created on first migrate. Members join or leave, and every step logged inside a challenge's dates counts toward it. Admins create, edit, publish and delete challenges.
 - **Leaderboard:** weekly, monthly and all-time rankings, plus a leaderboard for each challenge.
@@ -90,9 +90,27 @@ python manage.py seed_demo
 Creates `demo_admin` and `demo_member1` … `demo_member5` (password `StrideDemo123!`) with 30 days of sample steps, goals and challenge memberships. Use `--password` to pick your own.
 
 ### Run the tests
+The tests run against PostgreSQL. Django creates a temporary `test_` database and deletes it afterwards, so your real data is never touched.
 ```bash
-python manage.py test
+python manage.py test --keepdb      # all 76 tests (recommended on Supabase)
+python manage.py test               # same, but creates and deletes the test database each time
+python manage.py test steps         # core feature (step tracking) only
+python manage.py test stridesync    # hardening tests
+python manage.py test -v 2          # list every test by name
 ```
+> **Why `--keepdb` on Supabase:** Supabase's connection pooler can keep a connection open to the temporary `test_postgres` database, so Django sometimes can't delete it at the end ("database is being accessed by other users"). The tests still pass; `--keepdb` simply reuses that test database next time, which also makes runs much faster.
+>
+> On Supabase, the database user needs permission to create databases. If `test` fails with *permission denied to create database*, run the tests against a local PostgreSQL instead (point `.env` at it temporarily).
+
+| Test file | What it covers |
+|---|---|
+| `steps/tests.py` (20) | **Core feature:** valid and invalid step entries, one entry per day, future dates, editing/deleting own entries, blocked access to other users' entries (404), login/role required, goals, progress math, date-range filter, CSV export |
+| `stridesync/tests.py` (17) | **Hardening:** custom 404/500 pages, CSRF rejection, POST-only deletes, redirect after POST, PostgreSQL check/unique constraints, `on_delete` behaviour, `transaction.on_commit` photo cleanup, query count on list pages |
+| `accounts/tests.py` (25) | Registration validation, password hashing, login/logout, role-based dashboards and 403s, profile editing and photo upload |
+| `challenges/tests.py` (14) | Joining/leaving, challenge progress window, leaderboard ranking, admin CRUD and access control |
+
+### See the custom error pages
+Set `DEBUG=False` in `.env` and restart the server, then open a page that doesn't exist (e.g. `/nope/`). Static files keep working with `DEBUG=False` thanks to WhiteNoise.
 
 ---
 
@@ -118,6 +136,17 @@ docs/            PD reports
 | `/profile/`, `/profile/edit/`, `/profile/password/` | Logged in (own profile only) |
 | `/django-admin/` | Superusers |
 
+## Security and hardening
+- Every step, goal and challenge view requires login and checks the user's role **in the view** (403 otherwise).
+- Records are always looked up together with `user=request.user`, so changing an ID in the URL gives a 404.
+- CSRF tokens on every form. Updates and deletes use POST only, and deletes ask for confirmation.
+- Django ORM only (no raw SQL); templates rely on auto-escaping.
+- `SECRET_KEY`, database credentials and `DEBUG` come from `.env`; `DEBUG` is off unless `.env` turns it on.
+- PostgreSQL `CHECK` and `UNIQUE` constraints back up the form validation.
+- Data-changing views run inside `transaction.atomic()`, and every POST redirects afterwards.
+
 ## Git workflow
-- `main`: stable, submitted work
-- `develop`: integration branch; features are merged here first, then `develop` is merged into `main`
+- `main`: stable code only (no direct commits)
+- `develop`: integration branch
+- Work branches from `develop`: `feature/<name>`, `fix/<issue>`, `hardening/<area>`, `test/<area>`
+- Work branch → Pull Request into `develop` → Pull Request from `develop` into `main`. Merged branches are kept.
