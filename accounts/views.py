@@ -72,7 +72,33 @@ def dashboard(request):
 
 @member_required
 def member_dashboard(request):
-    return render(request, 'accounts/member_dashboard.html', {})
+    from steps import services
+    from steps.models import Goal, StepLog
+
+    user = request.user
+    day = services.today()
+    week_start, week_end = services.week_range(day)
+    week = services.last_n_days(user, 7, day)
+    week_max = max([s for _, s in week] + [1])
+    goals = {g.period: g for g in Goal.objects.filter(user=user)}
+    daily = goals.get(Goal.Period.DAILY)
+    weekly = goals.get(Goal.Period.WEEKLY)
+
+    context = {
+        'today_steps': services.steps_on(user, day),
+        'week_steps': services.steps_between(user, week_start, day),
+        'month_steps': services.steps_between(user, *services.month_range(day)),
+        'daily_goal': daily,
+        'daily_progress': services.goal_progress(daily, day) if daily else None,
+        'weekly_goal': weekly,
+        'weekly_progress': services.goal_progress(weekly, day) if weekly else None,
+        'week_bars': [
+            {'date': d, 'steps': s, 'height': round(s * 100 / week_max)} for d, s in week
+        ],
+        'recent_logs': StepLog.objects.filter(user=user)[:5],
+        'logged_today': StepLog.objects.filter(user=user, date=day).exists(),
+    }
+    return render(request, 'accounts/member_dashboard.html', context)
 
 
 @admin_required

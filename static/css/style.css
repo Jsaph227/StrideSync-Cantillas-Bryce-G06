@@ -210,3 +210,10 @@ tr.me { background: var(--brand-soft); }
   .grid-2, .grid-3, .grid-4, .form-grid { grid-template-columns: 1fr; }
   .dl { grid-template-columns: 1fr; }
 }
+
+/* Mini bar chart (last 7 days) */
+.bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: .5rem; align-items: end; height: 180px; margin-top: 1rem; }
+.bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.bar-fill { width: 100%; max-width: 36px; background: var(--brand); border-radius: 6px 6px 2px 2px; min-height: 3px; }
+.bar-value { font-size: .7rem; color: var(--muted); margin-bottom: .2rem; font-variant-numeric: tabular-nums; }
+.bar-label { font-size: .75rem; color: var(--muted); margin-top: .35rem; }
