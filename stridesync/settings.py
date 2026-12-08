@@ -19,8 +19,14 @@ def env_bool(name, default=False):
     return os.getenv(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
 
 
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-dev-only-change-me')
-DEBUG = env_bool('DEBUG', True)
+SECRET_KEY = os.getenv('SECRET_KEY')
+# DEBUG is off unless .env turns it on, so a missing .env never shows debug pages.
+DEBUG = env_bool('DEBUG', False)
+if not SECRET_KEY:
+    if not DEBUG:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured('SECRET_KEY is missing. Add it to your .env file (see .env.example).')
+    SECRET_KEY = 'django-insecure-dev-only-change-me'
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
 
 
@@ -41,6 +47,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # serves /static/ even when DEBUG=False
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -113,6 +120,7 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+WHITENOISE_USE_FINDERS = True  # no collectstatic needed for local runs
 
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -122,10 +130,35 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Map Django's "error" message level to the CSS class used in templates.
 MESSAGE_TAGS = {message_constants.ERROR: 'error'}
 
-# Sessions end when the user logs out; also expire after 2 weeks.
+# ---------- Security ----------
+# Sessions end when the user logs out; they also expire after 2 weeks.
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_HTTPONLY = True
-if not DEBUG:
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_FAILURE_VIEW = 'stridesync.views.csrf_failure'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+
+# HTTPS-only protections. Turn on with USE_HTTPS=True when deployed over HTTPS
+# (left off locally because they break plain http://127.0.0.1).
+if env_bool('USE_HTTPS', False):
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Uploaded profile photos: max 2 MB request body for file fields.
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+
+# Errors are logged to the console (never shown to users when DEBUG=False).
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {'django': {'handlers': ['console'], 'level': 'WARNING'}},
+}
