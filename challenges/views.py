@@ -2,6 +2,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -22,7 +23,8 @@ def challenge_list(request):
     joined_ids = set(
         ChallengeParticipant.objects.filter(user=request.user).values_list('challenge_id', flat=True)
     )
-    published = Challenge.objects.filter(is_active=True).annotate(participant_count=Count('memberships'))
+    published = (Challenge.objects.filter(is_active=True).select_related('created_by')
+                 .annotate(participant_count=Count('memberships')))
 
     if tab == 'joined':
         challenges = [c for c in published if c.pk in joined_ids and c.status != Challenge.Status.ENDED]
@@ -56,6 +58,7 @@ def challenge_detail(request, pk):
 
 @member_required
 @require_POST
+@transaction.atomic
 def challenge_join(request, pk):
     challenge = get_object_or_404(Challenge, pk=pk, is_active=True)
     if not challenge.is_joinable:
@@ -71,6 +74,7 @@ def challenge_join(request, pk):
 
 @member_required
 @require_POST
+@transaction.atomic
 def challenge_leave(request, pk):
     challenge = get_object_or_404(Challenge, pk=pk)
     deleted, _ = ChallengeParticipant.objects.filter(challenge=challenge, user=request.user).delete()
@@ -107,11 +111,13 @@ def leaderboard(request):
 
 @admin_required
 def manage_list(request):
-    challenges = Challenge.objects.annotate(participant_count=Count('memberships')).order_by('-start_date')
+    challenges = (Challenge.objects.select_related('created_by')
+                  .annotate(participant_count=Count('memberships')).order_by('-start_date'))
     return render(request, 'challenges/manage_list.html', {'challenges': challenges})
 
 
 @admin_required
+@transaction.atomic
 def manage_create(request):
     form = ChallengeForm(request.POST or None, initial={'start_date': step_services.today()})
     if request.method == 'POST':
@@ -126,6 +132,7 @@ def manage_create(request):
 
 
 @admin_required
+@transaction.atomic
 def manage_update(request, pk):
     challenge = get_object_or_404(Challenge, pk=pk)
     form = ChallengeForm(request.POST or None, instance=challenge)
@@ -139,6 +146,7 @@ def manage_update(request, pk):
 
 
 @admin_required
+@transaction.atomic
 def manage_delete(request, pk):
     challenge = get_object_or_404(Challenge, pk=pk)
     if request.method == 'POST':

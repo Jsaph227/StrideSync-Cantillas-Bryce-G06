@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -29,6 +30,7 @@ def home(request):
 
 # ---------- Registration / login / logout ----------
 
+@transaction.atomic
 def register(request):
     if request.user.is_authenticated:
         return redirect(dashboard_url_for(request.user))
@@ -101,7 +103,7 @@ def member_dashboard(request):
         'logged_today': StepLog.objects.filter(user=user, date=day).exists(),
     }
 
-    active = list(Challenge.objects.filter(is_active=True, memberships__user=user, end_date__gte=day))
+    active = list(Challenge.objects.filter(is_active=True, memberships__user=user, end_date__gte=day).distinct())
     for c in active:
         c.progress = challenge_services.challenge_progress(c, user, day)
     weekly_board = challenge_services.leaderboard(week_start, day)
@@ -119,7 +121,8 @@ def member_dashboard(request):
 def admin_dashboard(request):
     day = services.today()
     week_start, _ = services.week_range(day)
-    challenges = Challenge.objects.annotate(participant_count=Count('memberships')).order_by('-start_date')
+    challenges = (Challenge.objects.select_related('created_by')
+                  .annotate(participant_count=Count('memberships')).order_by('-start_date'))
     context = {
         'total_users': User.objects.count(),
         'total_members': User.objects.filter(role=User.Role.MEMBER).count(),
@@ -144,11 +147,18 @@ def profile(request):
 
 
 @login_required
+@transaction.atomic
 def profile_edit(request):
     if request.method == 'POST':
+        old_photo = request.user.profile_photo.name if request.user.profile_photo else None
         form = ProfileForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
-            form.save()
+            user = form.save()
+            new_photo = user.profile_photo.name if user.profile_photo else None
+            if old_photo and old_photo != new_photo:
+                # Remove the replaced/cleared photo only after the save is committed.
+                storage = user.profile_photo.storage
+                transaction.on_commit(lambda: storage.exists(old_photo) and storage.delete(old_photo))
             messages.success(request, 'Your profile has been updated.')
             return redirect('accounts:profile')
         messages.error(request, 'Please fix the errors below.')
@@ -193,6 +203,7 @@ def manage_users(request):
 
 @admin_required
 @require_POST
+@transaction.atomic
 def toggle_user_active(request, pk):
     target = get_object_or_404(User, pk=pk)
     if target == request.user:
