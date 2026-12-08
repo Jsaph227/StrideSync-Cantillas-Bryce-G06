@@ -44,3 +44,20 @@ class GoalForm(forms.ModelForm):
         fields = ('target_steps',)
         labels = {'target_steps': 'Target steps'}
         widgets = {'target_steps': forms.NumberInput(attrs={'class': 'input', 'min': 100, 'step': 100})}
+
+
+class StepFilterForm(forms.Form):
+    """Custom date-range filter for step history (GET form)."""
+
+    start = forms.DateField(required=False, label='From', widget=forms.DateInput(attrs={'type': 'date', 'class': 'input'}))
+    end = forms.DateField(required=False, label='To', widget=forms.DateInput(attrs={'type': 'date', 'class': 'input'}))
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get('start'), cleaned.get('end')
+        today = timezone.localdate()
+        if start and start > today:
+            self.add_error('start', 'Start date cannot be in the future.')
+        if start and end and end < start:
+            self.add_error('end', '"To" date must be on or after the "From" date.')
+        return cleaned

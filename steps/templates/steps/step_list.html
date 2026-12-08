@@ -4,7 +4,10 @@
 {% block content %}
 <div class="page-head">
   <div><h1>My steps</h1><p class="muted">Your step activity history.</p></div>
-  <a href="{% url 'steps:create' %}" class="btn">+ Log steps</a>
+  <div class="form-actions" style="margin:0">
+    <a href="{% url 'steps:export' %}?{{ querystring }}" class="btn btn-ghost">Export CSV</a>
+    <a href="{% url 'steps:create' %}" class="btn">+ Log steps</a>
+  </div>
 </div>
 
 <div class="tabs">
@@ -12,7 +15,16 @@
   <a href="?range=30" class="{% if selected == '30' %}active{% endif %}">Last 30 days</a>
   <a href="?range=90" class="{% if selected == '90' %}active{% endif %}">Last 90 days</a>
   <a href="?range=all" class="{% if selected == 'all' %}active{% endif %}">All time</a>
+  <a href="#custom-range" class="{% if selected == 'custom' %}active{% endif %}">Custom range</a>
 </div>
+
+<form method="get" class="filters" id="custom-range" novalidate>
+  <label class="small muted" for="{{ filter_form.start.id_for_label }}">From</label> {{ filter_form.start }}
+  <label class="small muted" for="{{ filter_form.end.id_for_label }}">To</label> {{ filter_form.end }}
+  <button type="submit" class="btn btn-ghost btn-sm">Apply</button>
+  {% if selected == 'custom' %}<a href="?range=30" class="small">Clear</a>{% endif %}
+  {% for field in filter_form %}{% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}{% endfor %}
+</form>
 
 <div class="grid grid-4">
   <div class="card stat"><div class="stat-label">Total steps</div><div class="stat-value">{{ summary.total|default:0|intcomma }}</div></div>
