@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Manage challenges{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Manage challenges</h1><p class="muted">Create, edit, publish or remove step challenges.</p></div>
+  <a href="{% url 'challenges:manage_create' %}" class="btn">+ New challenge</a>
+</div>
+<div class="card">
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Challenge</th><th>Status</th><th class="num">Target</th><th>Dates</th><th class="num">Joined</th><th></th></tr></thead>
+    <tbody>
+    {% for c in challenges %}
+      <tr>
+        <td><a href="{% url 'challenges:detail' c.pk %}"><strong>{{ c.title }}</strong></a></td>
+        <td>{% include 'challenges/_status.html' %}</td>
+        <td class="num">{{ c.target_steps|intcomma }}</td>
+        <td class="small">{{ c.start_date|date:"M j" }} – {{ c.end_date|date:"M j, Y" }}</td>
+        <td class="num">{{ c.participant_count }}</td>
+        <td><div class="actions">
+          <a href="{% url 'challenges:manage_update' c.pk %}" class="btn btn-ghost btn-sm">Edit</a>
+          <a href="{% url 'challenges:manage_delete' c.pk %}" class="btn btn-ghost btn-sm">Delete</a>
+        </div></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="empty">No challenges yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

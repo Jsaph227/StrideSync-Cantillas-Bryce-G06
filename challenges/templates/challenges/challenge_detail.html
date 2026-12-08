@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ challenge.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div style="margin-bottom:.4rem">{% include 'challenges/_status.html' with c=challenge %}</div>
+    <h1>{{ challenge.title }}</h1>
+    <p class="muted">{{ challenge.start_date|date:"M j" }} – {{ challenge.end_date|date:"M j, Y" }} · {{ challenge.duration_days }} days · Target {{ challenge.target_steps|intcomma }} steps</p>
+  </div>
+  <div class="form-actions" style="margin:0">
+    {% if user.is_admin_role %}
+      <a href="{% url 'challenges:manage_update' challenge.pk %}" class="btn btn-ghost">Edit</a>
+    {% elif joined %}
+      <form method="post" action="{% url 'challenges:leave' challenge.pk %}">{% csrf_token %}<button class="btn btn-ghost">Leave challenge</button></form>
+    {% elif challenge.is_joinable %}
+      <form method="post" action="{% url 'challenges:join' challenge.pk %}">{% csrf_token %}<button class="btn">Join challenge</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>About</h2>
+    <p>{{ challenge.description|linebreaksbr }}</p>
+    {% if challenge.status == 'ongoing' %}<p class="muted small">{{ challenge.days_left }} day{{ challenge.days_left|pluralize }} left.</p>{% endif %}
+  </div>
+  {% if joined %}
+  <div class="card">
+    <h2>Your progress</h2>
+    <p class="stat-value" style="margin:0">{{ my_progress.current|intcomma }}</p>
+    {% include 'partials/progress.html' with p=my_progress %}
+    <p class="small muted" style="margin-top:.5rem">
+      {% if my_progress.done %}🎉 Challenge complete!{% else %}{{ my_progress.remaining|intcomma }} steps to go.{% endif %}
+      {% if my_rank %} You're ranked <strong>#{{ my_rank }}</strong> of {{ board|length }}.{% endif %}
+    </p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h2>Challenge leaderboard</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Rank</th><th>Member</th><th class="num">Steps</th><th style="width:30%">Progress</th></tr></thead>
+    <tbody>
+    {% for row in board %}
+      <tr class="{% if row.pk == user.pk %}me{% endif %}">
+        <td><span class="rank rank-{{ row.rank }}">#{{ row.rank }}</span></td>
+        <td>{{ row.display_name }}{% if row.progress.done %} <span class="badge badge-orange">Completed</span>{% endif %}</td>
+        <td class="num">{{ row.total|intcomma }}</td>
+        <td>{% include 'partials/progress.html' with p=row.progress %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="empty">No one has joined yet.{% if challenge.is_joinable and user.is_member_role %} Be the first!{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

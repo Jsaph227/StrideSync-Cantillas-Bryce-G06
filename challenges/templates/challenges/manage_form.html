@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1></div></div>
+<div class="card" style="max-width:640px">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include 'partials/form_errors.html' %}
+    {% include 'partials/field.html' with field=form.title %}
+    {% include 'partials/field.html' with field=form.description %}
+    {% include 'partials/field.html' with field=form.target_steps %}
+    <div class="form-grid">
+      {% include 'partials/field.html' with field=form.start_date %}
+      {% include 'partials/field.html' with field=form.end_date %}
+    </div>
+    {% include 'partials/field.html' with field=form.is_active %}
+    <div class="form-actions">
+      <button type="submit" class="btn">Save challenge</button>
+      <a href="{% url 'challenges:manage_list' %}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
