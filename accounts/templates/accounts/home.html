@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Welcome{% endblock %}
+{% block public %}
+<section class="hero">
+  <h1>Walk more. Stay consistent.</h1>
+  <p>StrideSync helps you log your daily steps, set goals, join step challenges, and see how you rank against other walkers — no wearable needed.</p>
+  <div class="form-actions" style="justify-content:center">
+    <a href="{% url 'accounts:register' %}" class="btn">Create a free account</a>
+    <a href="{% url 'accounts:login' %}" class="btn btn-ghost">I already have one</a>
+  </div>
+</section>
+<section class="features">
+  <div class="card"><h3>Track your steps</h3><p class="muted small">Log each day's steps and look back at your history.</p></div>
+  <div class="card"><h3>Set goals</h3><p class="muted small">Pick daily and weekly targets and watch your progress fill up.</p></div>
+  <div class="card"><h3>Join challenges</h3><p class="muted small">Take on step challenges and climb the leaderboard.</p></div>
+</section>
+{% endblock %}

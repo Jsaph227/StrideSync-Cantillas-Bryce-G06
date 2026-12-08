@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Hi, {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="muted">Here's your activity at a glance.</p>
+  </div>
+</div>
+<div class="card empty">
+  <p>Your step tracking, goals and challenges will show up here.</p>
+</div>
+{% endblock %}

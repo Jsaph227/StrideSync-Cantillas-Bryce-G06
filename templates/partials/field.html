@@ -1,0 +1,7 @@
+<div class="form-row{% if field.errors %} has-error{% endif %}">
+  {% if field.widget_type != 'checkbox' %}<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{% endif %}
+  {{ field }}
+  {% if field.widget_type == 'checkbox' %}<label for="{{ field.id_for_label }}" style="display:inline">{{ field.label }}</label>{% endif %}
+  {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  {% if field.help_text %}<div class="help">{{ field.help_text|safe }}</div>{% endif %}
+</div>

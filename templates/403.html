@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<div class="card empty">
+  <h1>403 · Access denied</h1>
+  <p>This page is for a different user role. You can only open your own dashboard and pages.</p>
+  <a href="{% url 'accounts:dashboard' %}" class="btn">Go to my dashboard</a>
+</div>
+{% endblock %}
+{% block auth_content %}
+<div class="card empty">
+  <h1>403 · Access denied</h1>
+  <a href="{% url 'accounts:login' %}" class="btn">Log in</a>
+</div>
+{% endblock %}

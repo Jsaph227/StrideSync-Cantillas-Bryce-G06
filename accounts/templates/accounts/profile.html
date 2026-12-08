@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My profile</h1><p class="muted">Only you can see and edit this page.</p></div>
+  <div class="form-actions" style="margin:0">
+    <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost">Change password</a>
+    <a href="{% url 'accounts:profile_edit' %}" class="btn">Edit profile</a>
+  </div>
+</div>
+<div class="card">
+  <div class="profile-head">
+    {% include 'partials/avatar.html' with u=profile_user size='lg' %}
+    <div>
+      <h2 style="margin:0">{{ profile_user.display_name }}</h2>
+      <div class="muted">@{{ profile_user.username }} · <span class="badge badge-green">{{ profile_user.get_role_display }}</span></div>
+      {% if profile_user.bio %}<p style="margin:.5rem 0 0">{{ profile_user.bio }}</p>{% endif %}
+    </div>
+  </div>
+  <dl class="dl">
+    <dt>First name</dt><dd>{{ profile_user.first_name|default:"—" }}</dd>
+    <dt>Last name</dt><dd>{{ profile_user.last_name|default:"—" }}</dd>
+    <dt>Email</dt><dd>{{ profile_user.email }}</dd>
+    <dt>Contact number</dt><dd>{{ profile_user.contact_number|default:"—" }}</dd>
+    <dt>Member since</dt><dd>{{ profile_user.date_joined|date:"F j, Y" }}</dd>
+    <dt>Last login</dt><dd>{{ profile_user.last_login|date:"F j, Y g:i A"|default:"—" }}</dd>
+  </dl>
+</div>
+{% endblock %}
